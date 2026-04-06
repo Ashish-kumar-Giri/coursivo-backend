@@ -1,0 +1,31 @@
+name: Deploy Backend to EC2
+
+on:
+  push:
+    branches:
+      - main  # Triggers the pipeline when someone pushes to the main branch
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Deploying via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            echo "1. Pulling latest code..."
+            cd ~/sam-backend
+            git pull origin main
+            
+            echo "2. Rebuilding the Java Engine..."
+            chmod +x mvnw
+            ./mvnw clean package -DskipTests
+            
+            echo "3. Restarting the Server..."
+            sudo systemctl restart backend
+            
+            echo "Deployment Successful! 🚀"
